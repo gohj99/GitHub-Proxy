@@ -349,6 +349,145 @@
 
   installJSONFetchHook();
 
+  // Recover transient failures for external JavaScript and CSS resources.
+  // Resource error events do not bubble, so this listener must use capture.
+  const installResourceLoaderRecovery = () => {
+    const hookKey = Symbol.for("GitHubProxy.resourceLoaderRecovery");
+    if (window[hookKey]) return;
+
+    const MAX_RETRIES = 10;
+    const RETRY_DELAY_MS = 250;
+    const MAX_DELAY_MS = 5000;
+    const RETRY_PARAMETER = "__ghproxy_retry";
+    const retryStates = new WeakMap();
+
+    const getResourceURL = (element) => {
+      if (!element) return "";
+
+      const rawURL = element.tagName === "SCRIPT" ? element.src : element.href;
+      if (!rawURL) return "";
+
+      try {
+        const url = new URL(rawURL, document.baseURI || window.location.href);
+        if (url.protocol !== "http:" && url.protocol !== "https:") return "";
+        url.searchParams.delete(RETRY_PARAMETER);
+        return url.href;
+      } catch (_) {
+        return "";
+      }
+    };
+
+    const isRecoverableResource = (element) => {
+      if (!element || element.nodeType !== 1) return false;
+
+      const tagName = String(element.tagName || "").toUpperCase();
+      if (tagName === "SCRIPT") return Boolean(element.src);
+      if (tagName !== "LINK" || !element.href) return false;
+
+      const rel = String(element.getAttribute("rel") || element.rel || "")
+        .toLowerCase()
+        .split(/\s+/)
+        .filter(Boolean);
+      const as = String(element.getAttribute("as") || "").toLowerCase();
+
+      return rel.includes("stylesheet") ||
+        rel.includes("modulepreload") ||
+        (rel.includes("preload") && (as === "script" || as === "style"));
+    };
+
+    const addRetryParameter = (resourceURL, attempt) => {
+      try {
+        const url = new URL(resourceURL);
+        url.searchParams.set(RETRY_PARAMETER, `${Date.now()}-${attempt}`);
+        return url.href;
+      } catch (_) {
+        return resourceURL;
+      }
+    };
+
+    const copyEventProperties = (from, to) => {
+      // cloneNode copies inline attributes but not handlers assigned as
+      // properties. Preserve those common bindings on the replacement node.
+      ["onload", "onerror", "onreadystatechange"].forEach((property) => {
+        if (typeof from[property] === "function") to[property] = from[property];
+      });
+    };
+
+    const replaceResource = (element, state) => {
+      if (!element.isConnected || !element.parentNode) return false;
+
+      let replacement;
+      try {
+        replacement = element.cloneNode(true);
+        copyEventProperties(element, replacement);
+        const resourceURL = addRetryParameter(state.url, state.attempts);
+        if (element.tagName === "SCRIPT") {
+          replacement.src = resourceURL;
+        } else {
+          replacement.href = resourceURL;
+        }
+      } catch (_) {
+        return false;
+      }
+
+      retryStates.set(replacement, {
+        attempts: state.attempts,
+        pending: false,
+        url: state.url,
+      });
+
+      try {
+        element.parentNode.replaceChild(replacement, element);
+        return true;
+      } catch (_) {
+        retryStates.delete(replacement);
+        return false;
+      }
+    };
+
+    const recoverResource = (event) => {
+      const element = event && event.target;
+      if (!isRecoverableResource(element)) return;
+
+      const url = getResourceURL(element);
+      if (!url) return;
+
+      const state = retryStates.get(element) || {
+        attempts: 0,
+        pending: false,
+        url,
+      };
+
+      // A single failed load can produce more than one error notification in
+      // some browsers. Do not schedule duplicate replacements for that load.
+      if (state.pending) return;
+      if (state.url !== url) {
+        state.attempts = 0;
+        state.url = url;
+      }
+      if (state.attempts >= MAX_RETRIES) {
+        console.warn("[GitHub Proxy] Resource recovery stopped after 10 retries:", url);
+        return;
+      }
+
+      state.attempts += 1;
+      state.pending = true;
+      retryStates.set(element, state);
+
+      const delay = Math.min(RETRY_DELAY_MS * (2 ** (state.attempts - 1)), MAX_DELAY_MS);
+      window.setTimeout(() => {
+        state.pending = false;
+        if (!element.isConnected || !element.parentNode) return;
+        replaceResource(element, state);
+      }, delay);
+    };
+
+    window.addEventListener("error", recoverResource, true);
+    window[hookKey] = true;
+  };
+
+  installResourceLoaderRecovery();
+
   const normalizeText = (value) => {
     const text = String(value || "");
 
