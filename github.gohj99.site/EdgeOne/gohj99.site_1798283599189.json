@@ -1,0 +1,1712 @@
+﻿{
+  "FormatVersion": "1.0",
+  "Rules": [
+    {
+      "RuleName": "DoH-Configuration",
+      "Branches": [
+        {
+          "Condition": "${http.request.host} in ['doh.gohj99.site'] and ${http.request.uri.path} in ['/gohj99']",
+          "Actions": [
+            {
+              "Name": "ModifyOrigin",
+              "ModifyOriginParameters": {
+                "OriginType": "IPDomain",
+                "Origin": "cloudflare-dns.com",
+                "OriginProtocol": "https",
+                "HTTPSOriginPort": 443
+              }
+            },
+            {
+              "Name": "HostHeader",
+              "HostHeaderParameters": {
+                "Action": "custom",
+                "ServerName": "cloudflare-dns.com"
+              }
+            },
+            {
+              "Name": "UpstreamURLRewrite",
+              "UpstreamURLRewriteParameters": {
+                "Type": "Path",
+                "Action": "replace",
+                "Value": "/dns-query"
+              }
+            }
+          ],
+          "SubRules": [
+            {
+              "Branches": [
+                {
+                  "Condition": "${http.request.method} in ['GET'] and ${http.request.uri.args['name']} exists and not lower(${http.request.headers['accept']}) in ['application/dns-message']",
+                  "Actions": [
+                    {
+                      "Name": "ModifyRequestHeader",
+                      "ModifyRequestHeaderParameters": {
+                        "HeaderActions": [
+                          {
+                            "Action": "set",
+                            "Name": "accept",
+                            "Value": "application/dns-json"
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "Name": "ModifyResponseHeader",
+                      "ModifyResponseHeaderParameters": {
+                        "HeaderActions": [
+                          {
+                            "Action": "set",
+                            "Name": "content-type",
+                            "Value": "application/json"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                },
+                {
+                  "Condition": "${http.request.method} in ['POST']",
+                  "Actions": [
+                    {
+                      "Name": "ModifyOrigin",
+                      "ModifyOriginParameters": {
+                        "OriginType": "IPDomain",
+                        "Origin": "dns.google",
+                        "OriginProtocol": "https",
+                        "HTTPSOriginPort": 443
+                      }
+                    },
+                    {
+                      "Name": "HostHeader",
+                      "HostHeaderParameters": {
+                        "Action": "custom",
+                        "ServerName": "dns.google"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "RuleName": "github-proxy-ban",
+      "Branches": [
+        {
+          "Condition": "${http.request.host} in ['*.github.gohj99.site', 'github.gohj99.site']",
+          "SubRules": [
+            {
+              "Branches": [
+                {
+                  "Condition": "${http.request.headers['User-Agent']} matches '(?i)(Googlebot|Google-InspectionTool|GoogleOther(?:-Image|-Video)?|Google-CloudVertexBot|bingbot|msnbot|BingPreview|MicrosoftPreview|BingVideoPreview|AdIdxBot|Baiduspider|YisouSpider|Sogou|360Spider|HaosouSpider|YandexBot|DuckDuckBot|Applebot|PetalBot|Bytespider|Qwantify|SeznamBot|Exabot|ia_archiver|archive.org_bot|heritrix|GPTBot|OAI-SearchBot|ChatGPT-User|ClaudeBot|Claude-SearchBot|Claude-User|anthropic-ai|PerplexityBot|Perplexity-User|meta-externalagent|meta-webindexer|Meta-ExternalFetcher|facebookexternalhit|Facebot|Amazonbot|SemrushBot(?:-SA)?|AhrefsBot|MJ12bot|DotBot|DataForSeoBot|BLEXBot|SerpstatBot|SeobilityBot|SiteAuditBot|Screaming Frog SEO Spider|rogerbot|MegaIndex|linkdexbot|SISTRIX|BacklinksExtendedBot|Twitterbot|LinkedInBot|Discordbot|TelegramBot|Slackbot|WhatsApp|Pinterestbot|redditbot|SkypeUriPreview|Reflectionbot|Amzn-SearchBot|SERankingBacklinksBot|KeenableBot|Google-Extended|CCBot|Applebot-Extended|DuckAssistBot|MistralAI-User|FacebookBot)' and not ${http.request.uri.path} in ['/'] or not ${http.request.headers['User-Agent']} exists and not ${http.request.uri.path} in ['/']",
+                  "Actions": [
+                    {
+                      "Name": "HttpResponse",
+                      "HttpResponseParameters": {
+                        "StatusCode": 403,
+                        "ResponsePage": "p-3v6f4ig0x5zi"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "Branches": [
+                {
+                  "Condition": "not ${http.request.ip.country} in ['HK', 'MO', 'TW', 'JP', 'SG', 'CN'] and lower(${http.request.headers['host']}) in ['api.github.gohj99.site', 'docs.github.gohj99.site', 'gist.github.gohj99.site', 'ghcr.github.gohj99.site', 'github.gohj99.site']",
+                  "Actions": [
+                    {
+                      "Name": "HttpResponse",
+                      "HttpResponseParameters": {
+                        "StatusCode": 403,
+                        "ResponsePage": "p-3v6f4ig0x5zi"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "Branches": [
+                {
+                  "Condition": "not ${http.request.headers['host']} in ['github.gohj99.site', 'api.github.gohj99.site', 'raw.github.gohj99.site', 'camo.github.gohj99.site', 'docs.github.gohj99.site', 'gist.github.gohj99.site', 'assets.github.gohj99.site', 'avatars.github.gohj99.site', 'objects.github.gohj99.site', 'codeload.github.gohj99.site', 'ghcr.github.gohj99.site', 'gist-assets.github.gohj99.site', 'user-images.github.gohj99.site', 'private-user-images.github.gohj99.site', 'release-assets.github.gohj99.site', 'github-releases.github.gohj99.site'] or ${http.request.host} in ['github.gohj99.site'] and lower(${http.request.uri.path}) in ['/login', '/login/*', '/signup', '/signup/*', '/copilot', '/copilot/*', '/bannedbook', '/bannedbook/*', '/contact/*', '/contact', '/organizations/enterprise_plan'] or ${http.request.host} in ['github.gohj99.site'] and ${http.request.uri.path} matches '//' or ${http.request.uri.path} in ['/_private/browser/stats']",
+                  "Actions": [
+                    {
+                      "Name": "HttpResponse",
+                      "HttpResponseParameters": {
+                        "StatusCode": 404,
+                        "ResponsePage": "p-3v89u7d7ty1b"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "RuleName": "github-proxy-page",
+      "Branches": [
+        {
+          "Condition": "${http.request.host} in ['*.github.gohj99.site', 'github.gohj99.site']",
+          "SubRules": [
+            {
+              "Branches": [
+                {
+                  "Condition": "${http.request.uri.path} in ['/static/content-blocked.html']",
+                  "Actions": [
+                    {
+                      "Name": "HttpResponse",
+                      "HttpResponseParameters": {
+                        "StatusCode": 403,
+                        "ResponsePage": "p-3v6pst7jf34f"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "Branches": [
+                {
+                  "Condition": "${http.request.uri.path} in ['/static/github-hook.js']",
+                  "Actions": [
+                    {
+                      "Name": "HttpResponse",
+                      "HttpResponseParameters": {
+                        "StatusCode": 200,
+                        "ResponsePage": "p-3v6q6j90g77y"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "Branches": [
+                {
+                  "Condition": "${http.request.uri.path} in ['/robots.txt']",
+                  "Actions": [
+                    {
+                      "Name": "HttpResponse",
+                      "HttpResponseParameters": {
+                        "StatusCode": 200,
+                        "ResponsePage": "p-3v6qcujfu35m"
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "RuleName": "CORS-Configuration",
+      "Branches": [
+        {
+          "Condition": "${http.request.host} in ['*.github.gohj99.site', 'github.gohj99.site']",
+          "Actions": [
+            {
+              "Name": "ModifyResponseHeader",
+              "ModifyResponseHeaderParameters": {
+                "HeaderActions": [
+                  {
+                    "Action": "set",
+                    "Name": "Access-Control-Allow-Origin",
+                    "Value": "*"
+                  },
+                  {
+                    "Action": "set",
+                    "Name": "Access-Control-Allow-Methods",
+                    "Value": " POST,GET,PUT"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "RuleName": "Git Smart HTTP",
+      "Branches": [
+        {
+          "Condition": "${http.request.host} in ['github.gohj99.site'] and ${http.request.uri.path} matches '/.+\\\\.git/(info/refs|git-upload-pack|git-receive-pack)'",
+          "Actions": [
+            {
+              "Name": "HostHeader",
+              "HostHeaderParameters": {
+                "Action": "custom",
+                "ServerName": "github.com"
+              }
+            },
+            {
+              "Name": "UpstreamRequest",
+              "UpstreamRequestParameters": {
+                "QueryString": {
+                  "Switch": "on",
+                  "Action": "full"
+                },
+                "Cookie": {
+                  "Switch": "on",
+                  "Action": "full"
+                }
+              }
+            },
+            {
+              "Name": "UpstreamFollowRedirect",
+              "UpstreamFollowRedirectParameters": {
+                "Switch": "on",
+                "MaxTimes": 5
+              }
+            },
+            {
+              "Name": "Cache",
+              "CacheParameters": {
+                "NoCache": {
+                  "Switch": "on"
+                }
+              }
+            },
+            {
+              "Name": "MaxAge",
+              "MaxAgeParameters": {
+                "FollowOrigin": "off",
+                "CacheTime": 0
+              }
+            },
+            {
+              "Name": "ModifyOrigin",
+              "ModifyOriginParameters": {
+                "OriginType": "IPDomain",
+                "Origin": "github.com",
+                "OriginProtocol": "https",
+                "HTTPSOriginPort": 443
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "RuleName": "GitHub Download Proxy 1",
+      "Branches": [
+        {
+          "Condition": "${http.request.host} in ['*.github.gohj99.site']",
+          "SubRules": [
+            {
+              "Branches": [
+                {
+                  "Condition": "lower(${http.request.headers['host']}) in ['codeload.github.gohj99.site']",
+                  "Actions": [
+                    {
+                      "Name": "RangeOriginPull",
+                      "RangeOriginPullParameters": {
+                        "Switch": "on"
+                      }
+                    },
+                    {
+                      "Name": "HostHeader",
+                      "HostHeaderParameters": {
+                        "Action": "custom",
+                        "ServerName": "codeload.github.com"
+                      }
+                    },
+                    {
+                      "Name": "UpstreamRequest",
+                      "UpstreamRequestParameters": {
+                        "QueryString": {
+                          "Switch": "on",
+                          "Action": "full"
+                        },
+                        "Cookie": {
+                          "Switch": "on",
+                          "Action": "full"
+                        }
+                      }
+                    },
+                    {
+                      "Name": "UpstreamFollowRedirect",
+                      "UpstreamFollowRedirectParameters": {
+                        "Switch": "on",
+                        "MaxTimes": 5
+                      }
+                    },
+                    {
+                      "Name": "ModifyOrigin",
+                      "ModifyOriginParameters": {
+                        "OriginType": "IPDomain",
+                        "Origin": "codeload.github.com",
+                        "OriginProtocol": "https",
+                        "HTTPSOriginPort": 443
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "Branches": [
+                {
+                  "Condition": "lower(${http.request.headers['host']}) in ['release-assets.github.gohj99.site']",
+                  "Actions": [
+                    {
+                      "Name": "RangeOriginPull",
+                      "RangeOriginPullParameters": {
+                        "Switch": "on"
+                      }
+                    },
+                    {
+                      "Name": "HostHeader",
+                      "HostHeaderParameters": {
+                        "Action": "custom",
+                        "ServerName": "release-assets.githubusercontent.com"
+                      }
+                    },
+                    {
+                      "Name": "UpstreamRequest",
+                      "UpstreamRequestParameters": {
+                        "QueryString": {
+                          "Switch": "on",
+                          "Action": "full"
+                        },
+                        "Cookie": {
+                          "Switch": "on",
+                          "Action": "full"
+                        }
+                      }
+                    },
+                    {
+                      "Name": "UpstreamFollowRedirect",
+                      "UpstreamFollowRedirectParameters": {
+                        "Switch": "on",
+                        "MaxTimes": 5
+                      }
+                    },
+                    {
+                      "Name": "ModifyOrigin",
+                      "ModifyOriginParameters": {
+                        "OriginType": "IPDomain",
+                        "Origin": "release-assets.githubusercontent.com",
+                        "OriginProtocol": "https",
+                        "HTTPSOriginPort": 443
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "Branches": [
+                {
+                  "Condition": "lower(${http.request.headers['host']}) in ['github-releases.github.gohj99.site']",
+                  "Actions": [
+                    {
+                      "Name": "RangeOriginPull",
+                      "RangeOriginPullParameters": {
+                        "Switch": "on"
+                      }
+                    },
+                    {
+                      "Name": "HostHeader",
+                      "HostHeaderParameters": {
+                        "Action": "custom",
+                        "ServerName": "github-releases.githubusercontent.com"
+                      }
+                    },
+                    {
+                      "Name": "UpstreamRequest",
+                      "UpstreamRequestParameters": {
+                        "QueryString": {
+                          "Switch": "on",
+                          "Action": "full"
+                        },
+                        "Cookie": {
+                          "Switch": "on",
+                          "Action": "full"
+                        }
+                      }
+                    },
+                    {
+                      "Name": "UpstreamFollowRedirect",
+                      "UpstreamFollowRedirectParameters": {
+                        "Switch": "on",
+                        "MaxTimes": 5
+                      }
+                    },
+                    {
+                      "Name": "ModifyOrigin",
+                      "ModifyOriginParameters": {
+                        "OriginType": "IPDomain",
+                        "Origin": "github-releases.githubusercontent.com",
+                        "OriginProtocol": "https",
+                        "HTTPSOriginPort": 443
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "RuleName": "GitHub Download Proxy 2",
+      "Branches": [
+        {
+          "Condition": "${http.request.host} in ['*.github.gohj99.site']",
+          "SubRules": [
+            {
+              "Branches": [
+                {
+                  "Condition": "lower(${http.request.headers['host']}) in ['objects.github.gohj99.site']",
+                  "Actions": [
+                    {
+                      "Name": "RangeOriginPull",
+                      "RangeOriginPullParameters": {
+                        "Switch": "on"
+                      }
+                    },
+                    {
+                      "Name": "HostHeader",
+                      "HostHeaderParameters": {
+                        "Action": "custom",
+                        "ServerName": "objects.githubusercontent.com"
+                      }
+                    },
+                    {
+                      "Name": "UpstreamRequest",
+                      "UpstreamRequestParameters": {
+                        "QueryString": {
+                          "Switch": "on",
+                          "Action": "full"
+                        },
+                        "Cookie": {
+                          "Switch": "on",
+                          "Action": "full"
+                        }
+                      }
+                    },
+                    {
+                      "Name": "UpstreamFollowRedirect",
+                      "UpstreamFollowRedirectParameters": {
+                        "Switch": "on",
+                        "MaxTimes": 5
+                      }
+                    },
+                    {
+                      "Name": "ModifyOrigin",
+                      "ModifyOriginParameters": {
+                        "OriginType": "IPDomain",
+                        "Origin": "objects.githubusercontent.com",
+                        "OriginProtocol": "https",
+                        "HTTPSOriginPort": 443
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "Branches": [
+                {
+                  "Condition": "lower(${http.request.headers['host']}) in ['raw.github.gohj99.site']",
+                  "Actions": [
+                    {
+                      "Name": "RangeOriginPull",
+                      "RangeOriginPullParameters": {
+                        "Switch": "on"
+                      }
+                    },
+                    {
+                      "Name": "UpstreamRequest",
+                      "UpstreamRequestParameters": {
+                        "QueryString": {
+                          "Switch": "on",
+                          "Action": "full"
+                        },
+                        "Cookie": {
+                          "Switch": "on",
+                          "Action": "full"
+                        }
+                      }
+                    },
+                    {
+                      "Name": "UpstreamFollowRedirect",
+                      "UpstreamFollowRedirectParameters": {
+                        "Switch": "on",
+                        "MaxTimes": 5
+                      }
+                    },
+                    {
+                      "Name": "HostHeader",
+                      "HostHeaderParameters": {
+                        "Action": "custom",
+                        "ServerName": "raw.githubusercontent.com"
+                      }
+                    },
+                    {
+                      "Name": "ModifyOrigin",
+                      "ModifyOriginParameters": {
+                        "OriginType": "IPDomain",
+                        "Origin": "raw.githubusercontent.com",
+                        "OriginProtocol": "https",
+                        "HTTPSOriginPort": 443
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "Branches": [
+                {
+                  "Condition": "lower(${http.request.headers['host']}) in ['camo.github.gohj99.site']",
+                  "Actions": [
+                    {
+                      "Name": "UpstreamRequest",
+                      "UpstreamRequestParameters": {
+                        "QueryString": {
+                          "Switch": "on",
+                          "Action": "full"
+                        },
+                        "Cookie": {
+                          "Switch": "on",
+                          "Action": "full"
+                        }
+                      }
+                    },
+                    {
+                      "Name": "UpstreamFollowRedirect",
+                      "UpstreamFollowRedirectParameters": {
+                        "Switch": "on",
+                        "MaxTimes": 5
+                      }
+                    },
+                    {
+                      "Name": "HostHeader",
+                      "HostHeaderParameters": {
+                        "Action": "custom",
+                        "ServerName": "camo.githubusercontent.com"
+                      }
+                    },
+                    {
+                      "Name": "ModifyOrigin",
+                      "ModifyOriginParameters": {
+                        "OriginType": "IPDomain",
+                        "Origin": "camo.githubusercontent.com",
+                        "OriginProtocol": "https",
+                        "HTTPSOriginPort": 443
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "RuleName": "GitHub Download Proxy 3",
+      "Branches": [
+        {
+          "Condition": "${http.request.host} in ['*.github.gohj99.site']",
+          "SubRules": [
+            {
+              "Branches": [
+                {
+                  "Condition": "lower(${http.request.headers['host']}) in ['assets.github.gohj99.site']",
+                  "Actions": [
+                    {
+                      "Name": "UpstreamRequest",
+                      "UpstreamRequestParameters": {
+                        "QueryString": {
+                          "Switch": "on",
+                          "Action": "full"
+                        },
+                        "Cookie": {
+                          "Switch": "on",
+                          "Action": "full"
+                        }
+                      }
+                    },
+                    {
+                      "Name": "UpstreamFollowRedirect",
+                      "UpstreamFollowRedirectParameters": {
+                        "Switch": "on",
+                        "MaxTimes": 5
+                      }
+                    },
+                    {
+                      "Name": "HostHeader",
+                      "HostHeaderParameters": {
+                        "Action": "custom",
+                        "ServerName": "github.githubassets.com"
+                      }
+                    },
+                    {
+                      "Name": "ModifyOrigin",
+                      "ModifyOriginParameters": {
+                        "OriginType": "IPDomain",
+                        "Origin": "github.githubassets.com",
+                        "OriginProtocol": "https",
+                        "HTTPSOriginPort": 443
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "Branches": [
+                {
+                  "Condition": "lower(${http.request.headers['host']}) in ['user-images.github.gohj99.site']",
+                  "Actions": [
+                    {
+                      "Name": "UpstreamRequest",
+                      "UpstreamRequestParameters": {
+                        "QueryString": {
+                          "Switch": "on",
+                          "Action": "full"
+                        },
+                        "Cookie": {
+                          "Switch": "on",
+                          "Action": "full"
+                        }
+                      }
+                    },
+                    {
+                      "Name": "UpstreamFollowRedirect",
+                      "UpstreamFollowRedirectParameters": {
+                        "Switch": "on",
+                        "MaxTimes": 5
+                      }
+                    },
+                    {
+                      "Name": "HostHeader",
+                      "HostHeaderParameters": {
+                        "Action": "custom",
+                        "ServerName": "user-images.githubusercontent.com"
+                      }
+                    },
+                    {
+                      "Name": "ModifyOrigin",
+                      "ModifyOriginParameters": {
+                        "OriginType": "IPDomain",
+                        "Origin": "user-images.githubusercontent.com",
+                        "OriginProtocol": "https",
+                        "HTTPSOriginPort": 443
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "Branches": [
+                {
+                  "Condition": "lower(${http.request.headers['host']}) in ['avatars.github.gohj99.site']",
+                  "Actions": [
+                    {
+                      "Name": "UpstreamRequest",
+                      "UpstreamRequestParameters": {
+                        "QueryString": {
+                          "Switch": "on",
+                          "Action": "full"
+                        },
+                        "Cookie": {
+                          "Switch": "on",
+                          "Action": "full"
+                        }
+                      }
+                    },
+                    {
+                      "Name": "UpstreamFollowRedirect",
+                      "UpstreamFollowRedirectParameters": {
+                        "Switch": "on",
+                        "MaxTimes": 5
+                      }
+                    },
+                    {
+                      "Name": "HostHeader",
+                      "HostHeaderParameters": {
+                        "Action": "custom",
+                        "ServerName": "avatars.githubusercontent.com"
+                      }
+                    },
+                    {
+                      "Name": "ModifyOrigin",
+                      "ModifyOriginParameters": {
+                        "OriginType": "IPDomain",
+                        "Origin": "avatars.githubusercontent.com",
+                        "OriginProtocol": "https",
+                        "HTTPSOriginPort": 443
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "RuleName": "GitHub Download Proxy 4",
+      "Branches": [
+        {
+          "Condition": "${http.request.host} in ['*.github.gohj99.site']",
+          "SubRules": [
+            {
+              "Branches": [
+                {
+                  "Condition": "lower(${http.request.headers['host']}) in ['gist-assets.github.gohj99.site']",
+                  "Actions": [
+                    {
+                      "Name": "UpstreamRequest",
+                      "UpstreamRequestParameters": {
+                        "QueryString": {
+                          "Switch": "on",
+                          "Action": "full"
+                        },
+                        "Cookie": {
+                          "Switch": "on",
+                          "Action": "full"
+                        }
+                      }
+                    },
+                    {
+                      "Name": "UpstreamFollowRedirect",
+                      "UpstreamFollowRedirectParameters": {
+                        "Switch": "on",
+                        "MaxTimes": 5
+                      }
+                    },
+                    {
+                      "Name": "HostHeader",
+                      "HostHeaderParameters": {
+                        "Action": "custom",
+                        "ServerName": "gist-assets.githubusercontent.com"
+                      }
+                    },
+                    {
+                      "Name": "ModifyOrigin",
+                      "ModifyOriginParameters": {
+                        "OriginType": "IPDomain",
+                        "Origin": "gist-assets.githubusercontent.com",
+                        "OriginProtocol": "https",
+                        "HTTPSOriginPort": 443
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "Branches": [
+                {
+                  "Condition": "lower(${http.request.headers['host']}) in ['private-user-images.github.gohj99.site']",
+                  "Actions": [
+                    {
+                      "Name": "UpstreamRequest",
+                      "UpstreamRequestParameters": {
+                        "QueryString": {
+                          "Switch": "on",
+                          "Action": "full"
+                        },
+                        "Cookie": {
+                          "Switch": "on",
+                          "Action": "full"
+                        }
+                      }
+                    },
+                    {
+                      "Name": "UpstreamFollowRedirect",
+                      "UpstreamFollowRedirectParameters": {
+                        "Switch": "on",
+                        "MaxTimes": 5
+                      }
+                    },
+                    {
+                      "Name": "HostHeader",
+                      "HostHeaderParameters": {
+                        "Action": "custom",
+                        "ServerName": "private-user-images.githubusercontent.com"
+                      }
+                    },
+                    {
+                      "Name": "ModifyOrigin",
+                      "ModifyOriginParameters": {
+                        "OriginType": "IPDomain",
+                        "Origin": "private-user-images.githubusercontent.com",
+                        "OriginProtocol": "https",
+                        "HTTPSOriginPort": 443
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "RuleName": "GP-Origin-Group-Selection",
+      "Branches": [
+        {
+          "Condition": "${http.request.host} in ['*.github.gohj99.site', 'github.gohj99.site']",
+          "SubRules": [
+            {
+              "Branches": [
+                {
+                  "Condition": "lower(${http.request.headers['host']}) in ['api.github.gohj99.site']",
+                  "Actions": [
+                    {
+                      "Name": "ModifyOrigin",
+                      "ModifyOriginParameters": {
+                        "OriginType": "OriginGroup",
+                        "Origin": "og-3vni86rrqgtz@zone-3v5iy4p4cq0s",
+                        "OriginProtocol": "https",
+                        "HTTPSOriginPort": 443
+                      }
+                    }
+                  ]
+                },
+                {
+                  "Condition": "${http.request.host} in ['github.gohj99.site'] and ${http.request.uri.path} in ['/gohj99/GitHub-Proxy/blob/master/test/server-3.md']",
+                  "Actions": [
+                    {
+                      "Name": "ModifyOrigin",
+                      "ModifyOriginParameters": {
+                        "OriginType": "IPDomain",
+                        "Origin": "163.192.26.203",
+                        "OriginProtocol": "https",
+                        "HTTPSOriginPort": 443
+                      }
+                    },
+                    {
+                      "Name": "Cache",
+                      "CacheParameters": {
+                        "CustomTime": {
+                          "Switch": "on",
+                          "IgnoreCacheControl": "on",
+                          "CacheTime": 30
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "Branches": [
+                {
+                  "Condition": "${http.request.host} in ['github.gohj99.site'] and ${http.request.uri.path} in ['/gohj99/GitHub-Proxy/blob/master/test/netlify.md']",
+                  "Actions": [
+                    {
+                      "Name": "ModifyOrigin",
+                      "ModifyOriginParameters": {
+                        "OriginType": "IPDomain",
+                        "Origin": "magical-faun-12e6f9.netlify.app",
+                        "OriginProtocol": "https",
+                        "HTTPSOriginPort": 443
+                      }
+                    },
+                    {
+                      "Name": "Cache",
+                      "CacheParameters": {
+                        "CustomTime": {
+                          "Switch": "on",
+                          "IgnoreCacheControl": "on",
+                          "CacheTime": 5
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "Condition": "${http.request.host} in ['github.gohj99.site'] and ${http.request.uri.path} in ['/gohj99/GitHub-Proxy/blob/master/test/esa.md']",
+                  "Actions": [
+                    {
+                      "Name": "ModifyOrigin",
+                      "ModifyOriginParameters": {
+                        "OriginType": "IPDomain",
+                        "Origin": "github.gohj99.site.a1.initaa.com",
+                        "OriginProtocol": "https",
+                        "HTTPSOriginPort": 443
+                      }
+                    },
+                    {
+                      "Name": "Cache",
+                      "CacheParameters": {
+                        "CustomTime": {
+                          "Switch": "on",
+                          "IgnoreCacheControl": "on",
+                          "CacheTime": 5
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "Condition": "${http.request.host} in ['github.gohj99.site'] and lower(${http.request.uri.path}) in ['/gohj99/GitHub-Proxy/blob/master/test/deno.md']",
+                  "Actions": [
+                    {
+                      "Name": "ModifyOrigin",
+                      "ModifyOriginParameters": {
+                        "OriginType": "IPDomain",
+                        "Origin": "alias.deno.net",
+                        "OriginProtocol": "https",
+                        "HTTPSOriginPort": 443
+                      }
+                    },
+                    {
+                      "Name": "Cache",
+                      "CacheParameters": {
+                        "CustomTime": {
+                          "Switch": "on",
+                          "IgnoreCacheControl": "on",
+                          "CacheTime": 5
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "Condition": "${http.request.host} in ['github.gohj99.site'] and ${http.request.uri.path} in ['/gohj99/GitHub-Proxy/blob/master/test/vercel.md']",
+                  "Actions": [
+                    {
+                      "Name": "ModifyOrigin",
+                      "ModifyOriginParameters": {
+                        "OriginType": "IPDomain",
+                        "Origin": "9d23bb0817e1f7b5.vercel-dns-017.com",
+                        "OriginProtocol": "https",
+                        "HTTPSOriginPort": 443
+                      }
+                    },
+                    {
+                      "Name": "Cache",
+                      "CacheParameters": {
+                        "CustomTime": {
+                          "Switch": "on",
+                          "IgnoreCacheControl": "on",
+                          "CacheTime": 5
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "Condition": "${http.request.host} in ['github.gohj99.site'] and ${http.request.uri.path} in ['/gohj99/GitHub-Proxy/blob/master/test/server-1.md']",
+                  "Actions": [
+                    {
+                      "Name": "ModifyOrigin",
+                      "ModifyOriginParameters": {
+                        "OriginType": "IPDomain",
+                        "Origin": "104.249.156.202",
+                        "OriginProtocol": "https",
+                        "HTTPSOriginPort": 443
+                      }
+                    },
+                    {
+                      "Name": "Cache",
+                      "CacheParameters": {
+                        "CustomTime": {
+                          "Switch": "on",
+                          "IgnoreCacheControl": "on",
+                          "CacheTime": 30
+                        }
+                      }
+                    }
+                  ]
+                },
+                {
+                  "Condition": "${http.request.host} in ['github.gohj99.site'] and ${http.request.uri.path} in ['/gohj99/GitHub-Proxy/blob/master/test/server-2.md']",
+                  "Actions": [
+                    {
+                      "Name": "ModifyOrigin",
+                      "ModifyOriginParameters": {
+                        "OriginType": "IPDomain",
+                        "Origin": "155.248.194.52",
+                        "OriginProtocol": "https",
+                        "HTTPSOriginPort": 443
+                      }
+                    },
+                    {
+                      "Name": "Cache",
+                      "CacheParameters": {
+                        "CustomTime": {
+                          "Switch": "on",
+                          "IgnoreCacheControl": "on",
+                          "CacheTime": 30
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "RuleName": "GHProxy-Cache-Configuration",
+      "Branches": [
+        {
+          "Condition": "${http.request.host} in ['github.gohj99.site'] and not lower(${http.request.uri.path}) in ['/gohj99/GitHub-Proxy/blob/master/test/netlify.md', '/gohj99/GitHub-Proxy/blob/master/test/esa.md', '/gohj99/GitHub-Proxy/blob/master/test/deno.md', '/gohj99/GitHub-Proxy/blob/master/test/vercel.md', '/gohj99/GitHub-Proxy/blob/master/test/server-1.md', '/gohj99/GitHub-Proxy/blob/master/test/server-2.md', '/gohj99/GitHub-Proxy/blob/master/test/server-3.md'] and not ${http.request.uri.path} matches '/.+\\\\.git/(info/refs|git-upload-pack|git-receive-pack)' or ${http.request.host} in ['*.github.gohj99.site'] and lower(${http.request.headers['host']}) in ['ghcr.github.gohj99.site', 'gist.github.gohj99.site', 'docs.github.gohj99.site', 'api.github.gohj99.site']",
+          "Actions": [
+            {
+              "Name": "StatusCodeCache",
+              "StatusCodeCacheParameters": {
+                "StatusCodeCacheParams": [
+                  {
+                    "StatusCode": 404,
+                    "CacheTime": 720
+                  },
+                  {
+                    "StatusCode": 403,
+                    "CacheTime": 300
+                  }
+                ]
+              }
+            },
+            {
+              "Name": "CacheKey",
+              "CacheKeyParameters": {
+                "FullURLCache": "on",
+                "QueryString": {
+                  "Switch": "off"
+                },
+                "IgnoreCase": "off"
+              }
+            }
+          ],
+          "SubRules": [
+            {
+              "Branches": [
+                {
+                  "Condition": "${http.response.headers['Content-Type']} matches '(?i)^text/html(?:;.*)?$'",
+                  "Actions": [
+                    {
+                      "Name": "MaxAge",
+                      "MaxAgeParameters": {
+                        "FollowOrigin": "off",
+                        "CacheTime": 900
+                      }
+                    },
+                    {
+                      "Name": "ModifyResponseHeader",
+                      "ModifyResponseHeaderParameters": {
+                        "HeaderActions": [
+                          {
+                            "Action": "set",
+                            "Name": "Cache-Control",
+                            "Value": "public, max-age=300"
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "Branches": [
+                {
+                  "Condition": "${http.request.host} in ['github.gohj99.site'] and ${http.request.uri.path} matches '^/(?:[^/]+/)*[^/.]+/?$' and ${http.request.headers['Accept']} matches '(?i)(?:^|,)\\\\s*(?:text/html|application/xhtml\\\\+xml)(?:\\\\s*;[^,]*)?(?:,|$)'",
+                  "Actions": [
+                    {
+                      "Name": "Cache",
+                      "CacheParameters": {
+                        "CustomTime": {
+                          "Switch": "on",
+                          "IgnoreCacheControl": "on",
+                          "CacheTime": 2100
+                        }
+                      }
+                    },
+                    {
+                      "Name": "OfflineCache",
+                      "OfflineCacheParameters": {
+                        "Switch": "on"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "Condition": "lower(${http.request.headers['host']}) in ['github.gohj99.site', 'docs.github.gohj99.site', 'gist.github.gohj99.site'] and lower(${http.request.uri.path}) in ['/']",
+                  "Actions": [
+                    {
+                      "Name": "Cache",
+                      "CacheParameters": {
+                        "CustomTime": {
+                          "Switch": "on",
+                          "IgnoreCacheControl": "on",
+                          "CacheTime": 86400
+                        }
+                      }
+                    },
+                    {
+                      "Name": "OfflineCache",
+                      "OfflineCacheParameters": {
+                        "Switch": "on"
+                      }
+                    },
+                    {
+                      "Name": "CachePrefresh",
+                      "CachePrefreshParameters": {
+                        "Switch": "on",
+                        "CacheTimePercent": 90
+                      }
+                    },
+                    {
+                      "Name": "CacheKey",
+                      "CacheKeyParameters": {
+                        "FullURLCache": "off",
+                        "QueryString": {
+                          "Switch": "off"
+                        },
+                        "IgnoreCase": "on"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "Condition": "${http.request.headers['Accept']} matches '(?i)(?:^|,)\\\\s*application/json(?:\\\\s*;[^,]*)?(?:,|$)' and lower(${http.request.uri.args['__ghproxy_format']}) in ['json']",
+                  "Actions": [
+                    {
+                      "Name": "Cache",
+                      "CacheParameters": {
+                        "CustomTime": {
+                          "Switch": "on",
+                          "IgnoreCacheControl": "on",
+                          "CacheTime": 1500
+                        }
+                      }
+                    },
+                    {
+                      "Name": "OfflineCache",
+                      "OfflineCacheParameters": {
+                        "Switch": "on"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "Condition": "${http.request.headers['Accept']} matches '(?i)(?:^|,)\\\\s*application/json(?:\\\\s*;[^,]*)?(?:,|$)' and not ${http.request.uri.args['__ghproxy_format']} in ['json'] and lower(${http.request.headers['host']}) in ['docs.github.gohj99.site', 'gist.github.gohj99.site', 'ghcr.github.gohj99.site', 'github.gohj99.site', 'api.github.gohj99.site']",
+                  "Actions": [
+                    {
+                      "Name": "Cache",
+                      "CacheParameters": {
+                        "FollowOrigin": {
+                          "Switch": "on",
+                          "DefaultCache": "off",
+                          "DefaultCacheStrategy": "off",
+                          "DefaultCacheTime": 0
+                        }
+                      }
+                    },
+                    {
+                      "Name": "MaxAge",
+                      "MaxAgeParameters": {
+                        "FollowOrigin": "off",
+                        "CacheTime": 1200
+                      }
+                    }
+                  ]
+                },
+                {
+                  "Condition": "lower(${http.request.headers['host']}) in ['api.github.gohj99.site', 'docs.github.gohj99.site', 'gist.github.gohj99.site', 'ghcr.github.gohj99.site', 'github.gohj99.site']",
+                  "Actions": [
+                    {
+                      "Name": "Cache",
+                      "CacheParameters": {
+                        "CustomTime": {
+                          "Switch": "on",
+                          "IgnoreCacheControl": "on",
+                          "CacheTime": 180
+                        }
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "RuleName": "GHProxy-Other-Cache-Configuration",
+      "Branches": [
+        {
+          "Condition": "${http.request.host} in ['*.github.gohj99.site'] and not lower(${http.request.headers['host']}) in ['ghcr.github.gohj99.site', 'gist.github.gohj99.site', 'docs.github.gohj99.site', 'api.github.gohj99.site']",
+          "Actions": [
+            {
+              "Name": "StatusCodeCache",
+              "StatusCodeCacheParameters": {
+                "StatusCodeCacheParams": [
+                  {
+                    "StatusCode": 404,
+                    "CacheTime": 30
+                  },
+                  {
+                    "StatusCode": 403,
+                    "CacheTime": 60
+                  }
+                ]
+              }
+            }
+          ],
+          "SubRules": [
+            {
+              "Branches": [
+                {
+                  "Condition": "lower(${http.request.file_extension}) in ['js', 'css', 'woff2', 'woff', 'ttf', 'eot']",
+                  "Actions": [
+                    {
+                      "Name": "MaxAge",
+                      "MaxAgeParameters": {
+                        "FollowOrigin": "off",
+                        "CacheTime": 43200
+                      }
+                    },
+                    {
+                      "Name": "Cache",
+                      "CacheParameters": {
+                        "CustomTime": {
+                          "Switch": "on",
+                          "IgnoreCacheControl": "on",
+                          "CacheTime": 1800
+                        }
+                      }
+                    },
+                    {
+                      "Name": "OfflineCache",
+                      "OfflineCacheParameters": {
+                        "Switch": "on"
+                      }
+                    },
+                    {
+                      "Name": "CachePrefresh",
+                      "CachePrefreshParameters": {
+                        "Switch": "on",
+                        "CacheTimePercent": 90
+                      }
+                    }
+                  ]
+                },
+                {
+                  "Condition": "*",
+                  "Actions": [
+                    {
+                      "Name": "Cache",
+                      "CacheParameters": {
+                        "CustomTime": {
+                          "Switch": "on",
+                          "IgnoreCacheControl": "on",
+                          "CacheTime": 600
+                        }
+                      }
+                    },
+                    {
+                      "Name": "OfflineCache",
+                      "OfflineCacheParameters": {
+                        "Switch": "on"
+                      }
+                    },
+                    {
+                      "Name": "CachePrefresh",
+                      "CachePrefreshParameters": {
+                        "Switch": "on",
+                        "CacheTimePercent": 90
+                      }
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "WebSecurity": {
+    "ZoneDefaultPolicy": {
+      "CustomRules": {
+        "Rules": [
+          {
+            "Id": "2181077701",
+            "Name": "未命名规则",
+            "Condition": "${http.request.ip} in ['95.105.69.4']",
+            "Action": {
+              "Name": "Deny"
+            },
+            "Priority": 0,
+            "Enabled": "on",
+            "RuleType": "BasicAccessRule"
+          }
+        ]
+      },
+      "ManagedRules": {
+        "Enabled": "on",
+        "DetectionOnly": "off",
+        "SemanticAnalysis": "off",
+        "AutoUpdate": {
+          "AutoUpdateToLatestVersion": "off",
+          "RulesetVersion": "2026-10-21T14:01:04Z"
+        },
+        "ManagedRuleGroups": [
+          {
+            "GroupId": "wafgroup-free",
+            "SensitivityLevel": "strict",
+            "Action": {
+              "Name": "Monitor"
+            },
+            "RuleActions": []
+          }
+        ],
+        "SemanticAnalysisRules": {
+          "Enabled": "off",
+          "RuleActions": [
+            {
+              "RuleId": "6294957301",
+              "Action": {
+                "Name": "Disabled"
+              }
+            },
+            {
+              "RuleId": "6294957306",
+              "Action": {
+                "Name": "Disabled"
+              }
+            },
+            {
+              "RuleId": "6294957307",
+              "Action": {
+                "Name": "Disabled"
+              }
+            },
+            {
+              "RuleId": "6294957303",
+              "Action": {
+                "Name": "Disabled"
+              }
+            },
+            {
+              "RuleId": "6294957308",
+              "Action": {
+                "Name": "Disabled"
+              }
+            },
+            {
+              "RuleId": "6294957309",
+              "Action": {
+                "Name": "Disabled"
+              }
+            },
+            {
+              "RuleId": "6294957304",
+              "Action": {
+                "Name": "Disabled"
+              }
+            },
+            {
+              "RuleId": "6294957310",
+              "Action": {
+                "Name": "Disabled"
+              }
+            },
+            {
+              "RuleId": "6294957311",
+              "Action": {
+                "Name": "Disabled"
+              }
+            }
+          ]
+        }
+      },
+      "ExceptionRules": {
+        "Rules": []
+      },
+      "HttpDDoSProtection": {
+        "AdaptiveFrequencyControl": {
+          "Enabled": "on",
+          "Sensitivity": "Strict",
+          "Action": {
+            "Name": "Challenge",
+            "ChallengeActionParameters": {
+              "ChallengeOption": "JSChallenge"
+            }
+          }
+        },
+        "ClientFiltering": {
+          "Enabled": "on",
+          "Action": {
+            "Name": "Challenge",
+            "ChallengeActionParameters": {
+              "ChallengeOption": "JSChallenge"
+            }
+          }
+        },
+        "BandwidthAbuseDefense": {
+          "Enabled": "on",
+          "Action": {
+            "Name": "Deny"
+          }
+        },
+        "SlowAttackDefense": {
+          "Enabled": "on",
+          "Action": {
+            "Name": "Deny"
+          },
+          "MinimalRequestBodyTransferRate": {
+            "MinimalAvgTransferRateThreshold": "80bps",
+            "CountingPeriod": "60s",
+            "Enabled": "off"
+          },
+          "RequestBodyTransferTimeout": {
+            "IdleTimeout": "5s",
+            "Enabled": "off"
+          }
+        }
+      },
+      "RateLimitingRules": {
+        "Rules": [
+          {
+            "Id": "2181077300",
+            "Name": "Rate-limiting",
+            "Condition": "${http.request.host} in ['api.github.gohj99.site','github.gohj99.site','docs.github.gohj99.site','gist.github.gohj99.site','ghcr.github.gohj99.site']",
+            "CountBy": [
+              "http.request.ip"
+            ],
+            "MaxRequestThreshold": 50,
+            "CountingPeriod": "10s",
+            "ActionDuration": "120s",
+            "Action": {
+              "Name": "Deny"
+            },
+            "Priority": 50,
+            "Enabled": "on",
+            "Mode": "Block"
+          }
+        ]
+      },
+      "BotManagement": {
+        "Enabled": "off",
+        "CustomRules": {
+          "Rules": []
+        },
+        "BasicBotSettings": {
+          "SourceIDC": {
+            "BotManagementActionOverrides": []
+          },
+          "SearchEngineBots": {
+            "BotManagementActionOverrides": []
+          },
+          "KnownBotCategories": {
+            "BotManagementActionOverrides": []
+          },
+          "IPReputation": {
+            "Enabled": "off"
+          },
+          "BotIntelligence": {
+            "Enabled": "off",
+            "BotRatings": {
+              "HighRiskBotRequestsAction": {
+                "Name": "Monitor"
+              },
+              "LikelyBotRequestsAction": {
+                "Name": "Monitor"
+              },
+              "VerifiedBotRequestsAction": {
+                "Name": "Monitor"
+              },
+              "HumanRequestsAction": {
+                "Name": "Allow"
+              }
+            }
+          }
+        },
+        "BrowserImpersonationDetection": {
+          "Rules": []
+        },
+        "ClientAttestationRules": {
+          "Rules": []
+        }
+      },
+      "BotManagementLite": {
+        "CAPTCHAPageChallenge": {
+          "Enabled": "off"
+        },
+        "AICrawlerDetection": {
+          "Enabled": "on",
+          "Action": {
+            "Name": "Deny"
+          }
+        }
+      },
+      "DefaultDenySecurityActionParameters": {
+        "ManagedRules": {
+          "ReturnCustomPage": "on",
+          "ResponseCode": "566",
+          "ErrorPageId": "default"
+        },
+        "OtherModules": {
+          "ReturnCustomPage": "on",
+          "ResponseCode": "567",
+          "ErrorPageId": "default"
+        }
+      },
+      "SecurityHeadersToOrigin": {
+        "BotIdentificationHeaders": [],
+        "BotManagementHeaders": [],
+        "ClientFingerprintHeaders": []
+      }
+    },
+    "HostPolicy": [
+      {
+        "Host": "*.github.gohj99.site",
+        "PolicyType": "ZoneDefault"
+      },
+      {
+        "Host": "blank-func-zone-3v5iy4p4cq0s-1301358082.eo-edgefunctions.com",
+        "PolicyType": "ZoneDefault"
+      },
+      {
+        "Host": "github-proxy-zone-3v5iy4p4cq0s-1301358082.eo-edgefunctions.com",
+        "PolicyType": "ZoneDefault"
+      },
+      {
+        "Host": "github.gohj99.site",
+        "PolicyType": "ZoneDefault"
+      }
+    ],
+    "Templates": []
+  },
+  "ZoneConfig": {
+    "AccelerateMainland": {
+      "Switch": "off"
+    },
+    "Cache": {
+      "NoCache": {
+        "Switch": "off"
+      },
+      "FollowOrigin": {
+        "Switch": "on",
+        "DefaultCache": "on",
+        "DefaultCacheStrategy": "on",
+        "DefaultCacheTime": 0
+      },
+      "CustomTime": {
+        "Switch": "off",
+        "CacheTime": 2592000
+      }
+    },
+    "CacheKey": {
+      "FullURLCache": "on",
+      "QueryString": {
+        "Switch": "off",
+        "Action": "includeCustom"
+      },
+      "IgnoreCase": "off"
+    },
+    "CachePrefresh": {
+      "Switch": "off",
+      "CacheTimePercent": 90
+    },
+    "ClientIPCountry": {
+      "Switch": "off"
+    },
+    "ClientIPHeader": {
+      "Switch": "off"
+    },
+    "Compression": {
+      "Switch": "on",
+      "Algorithms": [
+        "brotli",
+        "gzip"
+      ]
+    },
+    "ForceRedirectHTTPS": {
+      "Switch": "on",
+      "RedirectStatusCode": 302
+    },
+    "HSTS": {
+      "Switch": "off",
+      "Timeout": 0,
+      "IncludeSubDomains": "off",
+      "Preload": "off"
+    },
+    "HTTP2": {
+      "Switch": "on"
+    },
+    "IPv6": {
+      "Switch": "on"
+    },
+    "MaxAge": {
+      "FollowOrigin": "on",
+      "CacheTime": 600
+    },
+    "NetworkErrorLogging": {
+      "Switch": "on"
+    },
+    "OCSPStapling": {
+      "Switch": "on"
+    },
+    "OfflineCache": {
+      "Switch": "on"
+    },
+    "PostMaxSize": {
+      "Switch": "on",
+      "MaxSize": 838860800
+    },
+    "QUIC": {
+      "Switch": "off"
+    },
+    "SmartRouting": {
+      "Switch": "off"
+    },
+    "StandardDebug": {
+      "Switch": "off",
+      "AllowClientIPList": [
+        "0.0.0.0/0"
+      ],
+      "Expires": "2026-10-08T05:16:35Z"
+    },
+    "TLSConfig": {
+      "Version": [
+        "TLSv1.2",
+        "TLSv1.3"
+      ],
+      "CipherSuite": "loose-v2023"
+    },
+    "URLNormalization": {
+      "Switch": "off",
+      "ConvertBackslashesToForwardSlashes": "off",
+      "CollapseConsecutiveSlashes": "off",
+      "PercentEncodeRequestParams": "off"
+    },
+    "UpstreamHTTP2": {
+      "Switch": "on"
+    },
+    "WebSocket": {
+      "Switch": "on",
+      "Timeout": 30
+    },
+    "gRPC": {
+      "Switch": "on"
+    }
+  }
+}
