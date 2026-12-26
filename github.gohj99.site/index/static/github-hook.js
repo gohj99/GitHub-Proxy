@@ -358,7 +358,6 @@
     const MAX_RETRIES = 10;
     const RETRY_DELAY_MS = 250;
     const MAX_DELAY_MS = 5000;
-    const RETRY_PARAMETER = "__ghproxy_retry";
     const retryStates = new WeakMap();
 
     const getResourceURL = (element) => {
@@ -370,7 +369,6 @@
       try {
         const url = new URL(rawURL, document.baseURI || window.location.href);
         if (url.protocol !== "http:" && url.protocol !== "https:") return "";
-        url.searchParams.delete(RETRY_PARAMETER);
         return url.href;
       } catch (_) {
         return "";
@@ -395,16 +393,6 @@
         (rel.includes("preload") && (as === "script" || as === "style"));
     };
 
-    const addRetryParameter = (resourceURL, attempt) => {
-      try {
-        const url = new URL(resourceURL);
-        url.searchParams.set(RETRY_PARAMETER, `${Date.now()}-${attempt}`);
-        return url.href;
-      } catch (_) {
-        return resourceURL;
-      }
-    };
-
     const copyEventProperties = (from, to) => {
       // cloneNode copies inline attributes but not handlers assigned as
       // properties. Preserve those common bindings on the replacement node.
@@ -418,13 +406,16 @@
 
       let replacement;
       try {
-        replacement = element.cloneNode(true);
+        // Build a fresh element so browsers treat the same URL as a new load.
+        replacement = document.createElement(element.tagName.toLowerCase());
+        Array.from(element.attributes).forEach((attribute) => {
+          replacement.setAttribute(attribute.name, attribute.value);
+        });
         copyEventProperties(element, replacement);
-        const resourceURL = addRetryParameter(state.url, state.attempts);
         if (element.tagName === "SCRIPT") {
-          replacement.src = resourceURL;
+          replacement.src = state.url;
         } else {
-          replacement.href = resourceURL;
+          replacement.href = state.url;
         }
       } catch (_) {
         return false;
